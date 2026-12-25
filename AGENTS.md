@@ -23,6 +23,10 @@ routine work; keep dependency upgrades intentional and include the relevant lock
 files. Clarify consequential library choices or missing constraints with the user
 before adopting them.
 
+Usually prefer lower-level APIs, or ones low-level enough for the task: they tend to
+be more powerful and flexible. At the start of each project, ask the user which level
+of abstraction they want.
+
 ## Verification Policy
 
 Use the repository's existing build, lint and test commands. Add meaningful
