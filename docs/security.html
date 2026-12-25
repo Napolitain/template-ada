@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Security – Ada template</title>
+        <link rel="stylesheet" href="assets/docs.css" />
+        <script defer src="assets/diagram.js"></script>
+    </head>
+    <body>
+        <nav aria-label="Project records">
+            <a href="architecture.html">Architecture</a
+            ><a href="security.html" aria-current="page">Security</a
+            ><a href="decisions.md">Decisions</a><a href="../README.md">README</a>
+        </nav>
+        <main>
+            <div class="prose">
+                <h1>Security</h1>
+                <p>
+                    What this project trusts, what protects it, and what is still open. It covers
+                    the template as supplied. A real project must also answer the questions at the
+                    end.
+                </p>
+            </div>
+            <section class="diagram" aria-labelledby="boundaries">
+                <h2 id="boundaries">Trust boundaries</h2>
+                <p>Where untrusted code, data and secrets cross into the project.</p>
+                <script type="application/json">
+                    {
+                        "nodes": [
+                            {
+                                "id": "registry",
+                                "label": "Alire index",
+                                "column": 1,
+                                "row": 1,
+                                "kind": "external",
+                                "detail": "Development tools and AUnit come from the Alire index. The main crate has no dependencies."
+                            },
+                            {
+                                "id": "actions",
+                                "label": "GitHub Actions marketplace",
+                                "column": 1,
+                                "row": 2,
+                                "kind": "external",
+                                "detail": "Third-party actions used by the workflows, selected by version tag."
+                            },
+                            {
+                                "id": "input",
+                                "label": "Program input",
+                                "column": 1,
+                                "row": 3,
+                                "kind": "external",
+                                "detail": "The starter only uses fixed values. Describe real input here once the project accepts any."
+                            },
+                            {
+                                "id": "lock",
+                                "label": "tests/alire.toml",
+                                "column": 2,
+                                "row": 1,
+                                "kind": "gate",
+                                "detail": "Accepts compatible version ranges (^). Alire lock files live in the ignored alire/ folders, so exact versions are not committed."
+                            },
+                            {
+                                "id": "tree",
+                                "label": "Working tree",
+                                "column": 3,
+                                "row": 1,
+                                "kind": "store",
+                                "detail": "Your checkout, including any local secrets that must not be committed."
+                            },
+                            {
+                                "id": "scan",
+                                "label": "Private key check",
+                                "column": 4,
+                                "row": 1,
+                                "kind": "gate",
+                                "detail": "detect-private-key, a pre-commit hook. It recognises private keys, not passwords or API tokens."
+                            },
+                            {
+                                "id": "repo",
+                                "label": "GitHub repository",
+                                "column": 4,
+                                "row": 2,
+                                "kind": "store",
+                                "detail": "Source and history. Treat anything pushed as disclosed."
+                            },
+                            {
+                                "id": "ci",
+                                "label": "CI runner",
+                                "column": 3,
+                                "row": 2,
+                                "kind": "code",
+                                "detail": "Runs repository code and actions with a GitHub token. The workflow does not set permissions, so the repository default applies."
+                            },
+                            {
+                                "id": "app",
+                                "label": "Greet.Message",
+                                "column": 2,
+                                "row": 3,
+                                "kind": "code",
+                                "detail": "SPARK function in src/greet.ads and src/greet.adb. Its contract states the exact result and rules out length overflow."
+                            }
+                        ],
+                        "groups": [
+                            {
+                                "label": "Outside your control",
+                                "nodes": ["registry", "actions", "input"]
+                            },
+                            {
+                                "label": "Your machine",
+                                "nodes": ["lock", "tree", "scan"]
+                            },
+                            {
+                                "label": "GitHub",
+                                "nodes": ["ci", "repo"]
+                            }
+                        ],
+                        "flows": [
+                            {
+                                "id": "full",
+                                "label": "All flows",
+                                "include": ["deps", "secrets", "ci", "input"]
+                            },
+                            {
+                                "id": "deps",
+                                "label": "Dependencies",
+                                "steps": [
+                                    {
+                                        "from": "registry",
+                                        "to": "lock",
+                                        "text": "The ^ ranges select a compatible release; exact versions are not committed."
+                                    },
+                                    {
+                                        "from": "lock",
+                                        "to": "tree",
+                                        "text": "The build uses the dependency."
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "secrets",
+                                "label": "Committed secrets",
+                                "steps": [
+                                    {
+                                        "from": "tree",
+                                        "to": "scan",
+                                        "text": "Each commit is searched for private keys."
+                                    },
+                                    {
+                                        "from": "scan",
+                                        "to": "tree",
+                                        "text": "A private key was found, so the commit is refused.",
+                                        "blocked": true
+                                    },
+                                    {
+                                        "from": "scan",
+                                        "to": "repo",
+                                        "text": "No key was found. The commit can be pushed."
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "ci",
+                                "label": "CI",
+                                "steps": [
+                                    {
+                                        "from": "repo",
+                                        "to": "ci",
+                                        "text": "Pushes to main and pull requests run on a hosted runner."
+                                    },
+                                    {
+                                        "from": "actions",
+                                        "to": "ci",
+                                        "text": "Actions are downloaded by tag. A moved tag would run different code."
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "input",
+                                "label": "Program input",
+                                "steps": [
+                                    {
+                                        "from": "input",
+                                        "to": "app",
+                                        "text": "Greet.Message precondition limits the length of Name."
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                </script>
+            </section>
+            <div class="prose">
+                <h2>Protections in place</h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Protection</th>
+                                <th scope="col">Protects against</th>
+                                <th scope="col">Enforced by</th>
+                                <th scope="col">Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Private key check</td>
+                                <td>Publishing a private key</td>
+                                <td><code>detect-private-key</code> on pre-commit and in CI</td>
+                                <td><a href="decisions.md">D-002</a></td>
+                            </tr>
+                            <tr>
+                                <td>SPARK proof of everything in <code>src/</code></td>
+                                <td>Overflow, out-of-range access and broken contracts</td>
+                                <td>
+                                    <code>gnatprove</code> on pre-push and in CI;
+                                    <code>spark.adc</code> rejects opting out
+                                </td>
+                                <td><a href="decisions.md">D-009</a></td>
+                            </tr>
+                            <tr>
+                                <td>Warnings are errors in development builds</td>
+                                <td>Suspicious code reaching main</td>
+                                <td><code>alr build</code> on pre-commit</td>
+                                <td>None recorded</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h2>Known gaps</h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Gap</th>
+                                <th scope="col">Risk</th>
+                                <th scope="col">Next step</th>
+                                <th scope="col">Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>The key check does not recognise passwords or API tokens</td>
+                                <td>A leaked credential in public history</td>
+                                <td>Turn on GitHub secret scanning or add a scanner</td>
+                                <td>None recorded</td>
+                            </tr>
+                            <tr>
+                                <td>Actions are selected by tag, not commit</td>
+                                <td>A moved tag runs different code in CI</td>
+                                <td>Pin actions to commit hashes</td>
+                                <td>None recorded</td>
+                            </tr>
+                            <tr>
+                                <td>Workflows do not declare <code>permissions</code></td>
+                                <td>The CI token gets whatever the repository default allows</td>
+                                <td>Add <code>contents: read</code></td>
+                                <td>None recorded</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Alire dependency versions are ranges and no lock file is
+                                    committed
+                                </td>
+                                <td>A new compatible release can enter a build without review</td>
+                                <td>Decide whether to pin exact versions</td>
+                                <td>None recorded</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    Accepting a gap is a decision: record it in
+                    <a href="decisions.md">decisions.md</a> and put its ID in the last column.
+                </p>
+                <h2>Questions to answer</h2>
+                <p>Nobody has answered these yet. Agents must ask the user, not guess.</p>
+                <ol>
+                    <li>
+                        Who uses this, and from where: only you, a team, or the public internet?
+                    </li>
+                    <li>
+                        What data does it handle, and what would happen if it leaked, changed or
+                        disappeared?
+                    </li>
+                    <li>
+                        How do people and services prove who they are, and what may each of them do?
+                    </li>
+                    <li>
+                        Which secrets does it need, where are they kept, and how are they replaced?
+                    </li>
+                    <li>Which laws, contracts or standards apply?</li>
+                    <li>Who responds to a security problem, and how do people report one?</li>
+                </ol>
+            </div>
+        </main>
+    </body>
+</html>

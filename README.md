@@ -1,6 +1,8 @@
 # template-ada
 
 See [AGENTS.md](AGENTS.md) for the working, verification, performance and commit policies.
+Project records: [decisions](docs/decisions.md), [architecture](docs/architecture.html) and
+[security](docs/security.html). GitHub shows the HTML pages as source; open them from a checkout.
 
 Minimal Ada 2022 + SPARK template: [Alire](https://alire.ada.dev), GNAT, [SPARK](https://www.adacore.com/about-spark) (gnatprove), [AUnit](https://github.com/AdaCore/aunit), [GNATformat](https://github.com/AdaCore/gnatformat), [GNATcoverage](https://github.com/AdaCore/gnatcoverage), hooks via [prek](https://prek.j178.dev).
 

@@ -27,6 +27,37 @@ Usually prefer lower-level APIs, or ones low-level enough for the task: they ten
 be more powerful and flexible. At the start of each project, ask the user which level
 of abstraction they want.
 
+## Project Records Policy
+
+The project's records live in `docs/`. Read them before planning a change and
+update them in the same commit as the work they describe.
+
+- [docs/decisions.md](docs/decisions.md): what the user decided, why, and how firmly.
+- [docs/architecture.html](docs/architecture.html): the system design, with animated
+  diagrams of the full flow and of specific parts.
+- [docs/security.html](docs/security.html): trust boundaries, protections, known gaps
+  and open questions. Refer to decisions by ID.
+
+Record every decision the user makes about scope, behavior, design, dependencies,
+security or process, including changes of mind and rejected alternatives. Skip
+routine instructions that do not constrain later work. Do not record your own
+choices as the user's; propose them and record them once the user agrees.
+
+Every decision needs What, Why and Confidence: `high` (must), `medium` (try that) or
+`low` (we may change). Whenever any of these is missing, ambiguous or in conflict
+with an earlier decision, ask the user for it. Never guess a reason or a confidence.
+Group the questions and offer likely answers to choose from. Add the row once the
+answers are complete, and do not build work on an unsettled decision that would be
+hard to undo. When the user changes a decision, edit its row and date, and update
+whatever refers to it.
+
+Update the architecture page when components, data flows, interfaces or the delivery
+pipeline change. Update the security page when inputs, secrets, dependencies,
+permissions, authentication or exposure change. Diagrams are JSON inside each page;
+`docs/assets/diagram.js` documents the format and lists data mistakes on the page.
+Open a changed page in a browser and check every flow. Describe only what exists and
+mark plans as planned. Never put secrets or exploitable details in these files.
+
 ## Verification Policy
 
 Use the repository's existing build, lint and test commands. Add meaningful
