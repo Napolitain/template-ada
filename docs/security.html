@@ -34,7 +34,7 @@
                                 "column": 1,
                                 "row": 1,
                                 "kind": "external",
-                                "detail": "Development tools and AUnit come from the Alire index. The main crate has no dependencies."
+                                "detail": "Development tools and AUnit come from the Alire index. The main crate has no Alire dependencies. Seccomp builds link system libseccomp."
                             },
                             {
                                 "id": "actions",
@@ -50,7 +50,7 @@
                                 "column": 1,
                                 "row": 3,
                                 "kind": "external",
-                                "detail": "The starter only uses fixed values. Describe real input here once the project accepts any."
+                                "detail": "The greeting is fixed. TEMPLATE_SECURITY_DIAGNOSTICS=1 asks for a startup report on stderr."
                             },
                             {
                                 "id": "lock",
@@ -99,6 +99,22 @@
                                 "row": 3,
                                 "kind": "code",
                                 "detail": "SPARK function in src/greet.ads and src/greet.adb. Its contract states the exact result and rules out length overflow."
+                            },
+                            {
+                                "id": "owner",
+                                "label": "Linux executable",
+                                "column": 3,
+                                "row": 3,
+                                "kind": "code",
+                                "detail": "The Ada main calls Security.Apply before the greeting. Alire selects a Linux body on x86-64 and AArch64 and a portable body elsewhere."
+                            },
+                            {
+                                "id": "linux",
+                                "label": "Linux kernel",
+                                "column": 4,
+                                "row": 3,
+                                "kind": "gate",
+                                "detail": "The kernel enforces the installed restrictions on covered threads and their descendants."
                             }
                         ],
                         "groups": [
@@ -119,7 +135,7 @@
                             {
                                 "id": "full",
                                 "label": "All flows",
-                                "include": ["deps", "secrets", "ci", "input"]
+                                "include": ["deps", "secrets", "ci", "input", "linux"]
                             },
                             {
                                 "id": "deps",
@@ -185,6 +201,28 @@
                                         "text": "Greet.Message precondition limits the length of Name."
                                     }
                                 ]
+                            },
+                            {
+                                "id": "linux",
+                                "label": "Linux permissions",
+                                "steps": [
+                                    {
+                                        "from": "owner",
+                                        "to": "linux",
+                                        "text": "The greeting CLI requests Landlock before calling the greeting function."
+                                    },
+                                    {
+                                        "from": "linux",
+                                        "to": "owner",
+                                        "text": "Startup continues with the available layers. Opt-in diagnostics report the result of each request."
+                                    },
+                                    {
+                                        "from": "owner",
+                                        "to": "linux",
+                                        "text": "With Landlock active, a dependency trying to open a new file for reading gets EACCES. Inherited stdout still works.",
+                                        "blocked": true
+                                    }
+                                ]
                             }
                         ]
                     }
@@ -227,6 +265,41 @@
                         </tbody>
                     </table>
                 </div>
+                <h2 id="permissions">Application permissions</h2>
+                <p>
+                    <a href="decisions.md">D-011 through D-014</a> make permissions part of
+                    application design. The application requests Landlock by default. Seccomp is
+                    opt-in. Edit <code>src/linux/security.adb</code> or remove the startup call.
+                    Installed restrictions cannot be undone by this process.
+                </p>
+                <p>
+                    Landlock denies covered filesystem operations, including opening new files for
+                    reading, writing and execution. It can block TCP bind and connect from ABI 4
+                    and UDP bind, connect and send from ABI 10. Older kernels leave unsupported
+                    operations available. The optional libseccomp filter denies ptrace, bpf,
+                    perf_event_open, process_vm_readv, process_vm_writev and pidfd_getfd.
+                    It also denies socket, socketpair, connect, io_uring_setup, execve and
+                    execveat. Other system calls remain allowed by the filter.
+                </p>
+                <p>
+                    The Linux bindings target x86-64 and AArch64. GNATprove checks the Ada code.
+                    It trusts the imported interfaces and their termination contracts. The PGO
+                    training build permits file output for counters.
+                </p>
+                <p>
+                    These limits apply only after setup. A compromised dependency can still use
+                    in-process data, open descriptors and remaining permissions. Build scripts and
+                    earlier initialization are outside this protection. Some metadata operations
+                    also remain available. The policy covers the calling thread and its future
+                    children. Apply it before starting workers.
+                </p>
+                <p>
+                    Setup checks the Landlock ABI and requests no_new_privs. If a layer fails,
+                    startup continues with any protections already installed. Set
+                    <code>TEMPLATE_SECURITY_DIAGNOSTICS=1</code> for a report on stderr. For each
+                    layer, 1 means installed, 0 means unrequested and a negative value indicates
+                    failure or missing support.
+                </p>
                 <h2>Known gaps</h2>
                 <div class="table">
                     <table>

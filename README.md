@@ -34,6 +34,36 @@ SPARK is mandatory for everything in `src/`: `spark.adc` (`pragma SPARK_Mode (On
 
 Coverage: `alr -C tests run coverage` (`tests/src/coverage.adb`) instruments the crate with GNATcoverage (`stmt+decision`), runs the AUnit tests, and fails below 80% line coverage (`--args=90` to change it; the hook passes `--args=80`). The main (`template.adb`) is excluded, so keep it thin. Outputs: violation report on stdout, annotated sources in `tests/obj/coverage/*.xcov`, Cobertura XML in `tests/obj/cobertura/`.
 
+## Linux permissions
+
+The greeting CLI uses inherited stdout. By default it asks Landlock to deny new
+file access, program execution and supported network operations. Seccomp is
+opt-in.
+
+Edit [Policy](src/linux/security.adb) on x86-64 or AArch64. Other targets use the
+portable body. Remove the Security calls, status and import in
+[the main](src/template.adb) to opt out. GNATprove checks the Ada code and trusts
+the imported Linux interfaces. Only the PGO training build permits file output for
+counters.
+
+Missing kernel support leaves the program running. Set
+`TEMPLATE_SECURITY_DIAGNOSTICS=1` for status on stderr. Review
+[remaining access](docs/security.html#permissions) and update the permission tests
+as features change.
+
+```sh
+alr -n build --release
+TEMPLATE_SECURITY_DIAGNOSTICS=1 bin/template
+```
+
+Opting in to seccomp requires the system libseccomp development files
+(`libseccomp-dev` on Ubuntu) and the library at runtime.
+
+```sh
+# Optional seccomp build
+alr -n build --release -- -XAPP_SECCOMP=true
+```
+
 ## Optional Nix shell
 
 Installing the tools directly on NixOS (or another OS) remains supported. To

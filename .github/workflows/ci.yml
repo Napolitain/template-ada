@@ -25,3 +25,10 @@ jobs:
 
             - name: Release build
               run: alr -n build --release
+
+            - name: Check optional seccomp filter
+              run: |
+                  sudo apt-get update && sudo apt-get install -y libseccomp-dev
+                  alr -n build --release -- -XAPP_SECCOMP=true
+                  APP_SECCOMP=true alr -n test
+                  alr -n -C tests exec -- gnatprove -P ../template.gpr -XAPP_SECCOMP=true

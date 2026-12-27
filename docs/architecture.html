@@ -25,6 +25,12 @@
                     Refer to them here by ID, for example D-001. Trust boundaries are in
                     <a href="security.html">security.html</a>.
                 </p>
+                <p>
+                    The <a href="security.html#permissions">Linux policy</a> lives in this
+                    checkout (<a href="decisions.md">D-011 through D-014</a>). The Ada main calls
+                    Security.Apply before the greeting. Alire selects a Linux body on x86-64 and
+                    AArch64 and a portable body elsewhere.
+                </p>
             </div>
             <section class="diagram" aria-labelledby="system">
                 <h2 id="system">System</h2>
@@ -46,7 +52,7 @@
                                 "column": 2,
                                 "row": 1,
                                 "kind": "code",
-                                "detail": "Entry point. Keep it thin: behaviour belongs in the library."
+                                "detail": "The Ada main calls Security.Apply before the greeting. Alire selects a Linux body on x86-64 and AArch64 and a portable body elsewhere."
                             },
                             {
                                 "id": "core",
@@ -87,6 +93,14 @@
                                 "row": 3,
                                 "kind": "gate",
                                 "detail": "Proves the SPARK contracts in src/ for all inputs."
+                            },
+                            {
+                                "id": "policy",
+                                "label": "Linux permissions",
+                                "column": 2,
+                                "row": 2,
+                                "kind": "gate",
+                                "detail": "src/linux/security.adb defines the startup policy. Landlock is the default layer and seccomp is optional."
                             }
                         ],
                         "groups": [
@@ -109,6 +123,16 @@
                                         "from": "user",
                                         "to": "main",
                                         "text": "alr run starts the program."
+                                    },
+                                    {
+                                        "from": "main",
+                                        "to": "policy",
+                                        "text": "The Ada main calls Security.Apply before the greeting. Alire selects a Linux body on x86-64 and AArch64 and a portable body elsewhere."
+                                    },
+                                    {
+                                        "from": "policy",
+                                        "to": "main",
+                                        "text": "The process keeps each installed restriction. Only requested diagnostics go to stderr."
                                     },
                                     {
                                         "from": "main",

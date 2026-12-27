@@ -15,6 +15,10 @@ says when to add a row and when to ask the user first.
 | D-008 | 2026-12-25 | Keep decisions, architecture and security records in `docs/`, with animated diagrams | Easy for people and agents to understand, keeps security visible, and missing information leads to a question instead of a guess | `medium` |
 | D-009 | 2026-12-25 | Everything in `src/` is SPARK and proved by `gnatprove`, with no opting out | Proof is the reason to choose Ada; it is used only when a project wants this, such as safety-critical work | `high` |
 | D-010 | 2026-12-25 | Release builds favor speed: native CPU tuning, LTO and stripping | Maximum speed | `high` |
+| D-011 | 2026-12-27 | Design applications and CLIs to restrict themselves by default where practical. Developers can change or remove any restriction. | Limit what a compromised dependency can do while keeping application design flexible. | `high` |
+| D-012 | 2026-12-27 | Restrict the Linux greeting CLI to its needs. Use direct Landlock syscalls and libseccomp in process. Keep running when support is missing and expose status only in diagnostics. | Use new kernel features without waiting for bindings, avoid hand-written BPF and keep startup compatible without a launcher. | `medium` |
+| D-013 | 2026-12-27 | Enable Landlock by default in native Linux applications. Keep seccomp opt-in. | Landlock is simple, powerful and stable. Seccomp is harder to maintain and less useful for these applications. | `high` |
+| D-014 | 2026-12-27 | Prefer the project's own language for startup restrictions. | Keep the implementation simple for developers to understand and change. | `low` |
 
 These first rows come from the template. They apply to projects created from it until
 the user changes them.

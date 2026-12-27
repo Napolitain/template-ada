@@ -28,7 +28,7 @@ data=$(mktemp -d "$root/obj/pgo-data/run.XXXXXX")
 } > "$data/inputs.txt"
 # GCC keys counters to object paths: generation/use share --subdirs, and -f
 # forces recompilation when switching phases. Normal builds remain separate.
-alr build --release -- -f --subdirs=pgo \
+alr build --release -- -f --subdirs=pgo -XAPP_WRITE_PROFILES=true \
     -cargs "-fprofile-generate=$data" -largs "-fprofile-generate=$data"
 "$@" "$root/bin/pgo/$binary"
 alr build --release -- -f --subdirs=pgo \
